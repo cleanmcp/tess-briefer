@@ -4,8 +4,12 @@
 set -uo pipefail
 
 # Core tess config first (so shared TESS_* env is present), then the add-on's own file.
+# Sourced with set +u: the tess config is an "override" file that may reference vars
+# tess itself seeds; we must not crash on those when invoked directly.
+set +u
 [ -f "$HOME/.config/tess/config" ] && . "$HOME/.config/tess/config"
 [ -f "$HOME/.config/tess/briefer.config" ] && . "$HOME/.config/tess/briefer.config"
+set -u
 : "${TESS_QUICKMAIL_DIR:=$HOME/Developer/quickmail}"
 
 command -v node >/dev/null 2>&1 || { echo "tess email: node not found (brew install node)"; exit 1; }

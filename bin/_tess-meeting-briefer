@@ -3,8 +3,11 @@
 # Reachable as `tess meeting-briefer <cmd>` (plugin fallback) or `_tess-meeting-briefer`.
 set -uo pipefail
 
+# set +u while sourcing: the tess "override" config may reference vars tess seeds.
+set +u
 [ -f "$HOME/.config/tess/config" ] && . "$HOME/.config/tess/config"
 [ -f "$HOME/.config/tess/briefer.config" ] && . "$HOME/.config/tess/briefer.config"
+set -u
 : "${TESS_BRIEFER_DIR:=$HOME/Developer/Demos/meeting-briefer}"
 
 LABEL="com.pavan.meetingbriefer"
@@ -23,11 +26,18 @@ sub="${1:-status}"; shift 2>/dev/null || true
 case "$sub" in
   status)              exec node scripts/status.mjs "$@" ;;
   run|kickstart)
-    if launchctl kickstart -k "gui/$U/$LABEL" 2>/dev/null; then
+    if launchctl print "gui/$U/$LABEL" >/dev/null 2>&1; then
+      launchctl kickstart -k "gui/$U/$LABEL"
       echo "✓ kickstarted the morning run — watch it with: tess meeting-briefer logs"
+    elif [ "${1:-}" = "--force" ] || [ "${1:-}" = "-f" ]; then
+      echo "running one pass directly now (paid: Clean calls + emails)…"
+      exec node src/poll.mjs
     else
-      echo "launchd agent not installed; running one pass directly (paid: Clean calls + emails)…"
-      exec node src/poll.mjs "$@"
+      # Don't silently spend money before setup. Make the paid path explicit.
+      echo "the morning agent isn't installed yet. Either:"
+      echo "  tess meeting-briefer install       arm the daily job (then 'run' kickstarts it)"
+      echo "  tess meeting-briefer run --force   run one paid pass right now"
+      exit 1
     fi
     ;;
   brief)               exec node scripts/brief-meeting.mjs "$@" ;;
@@ -37,7 +47,7 @@ case "$sub" in
   doctor)              exec node scripts/doctor.mjs "$@" ;;
   install)             exec bash scripts/install.sh "$@" ;;
   uninstall)           exec bash scripts/uninstall.sh "$@" ;;
-  logs)                exec tail -n 40 logs/briefer.ndjson ;;
+  logs)                [ -f logs/briefer.ndjson ] && exec tail -n 40 logs/briefer.ndjson || { echo "no logs yet — run: tess meeting-briefer run"; exit 0; } ;;
   -h|--help|help|"")
     cat <<'EOF'
 tess meeting-briefer — pre-meeting briefing + lead automation

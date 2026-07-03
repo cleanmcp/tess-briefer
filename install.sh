@@ -43,7 +43,15 @@ if [ -e "$TESS_BIN" ]; then
       print "    # tess-plugin-fallback: any _tess-<name> on PATH becomes `tess <name>` (add-ons)"; \
       print "    if [ -n \"$cmd\" ] && command -v \"_tess-$cmd\" >/dev/null 2>&1; then exec \"_tess-$cmd\" \"$@\"; fi"; \
       d=1; next} {print}' "$TESS_BIN" > "$TESS_BIN.tmp" && cat "$TESS_BIN.tmp" > "$TESS_BIN" && rm -f "$TESS_BIN.tmp"
-    echo "   patched tess dispatcher with plugin-fallback"
+    # Verify it actually landed (awk exits 0 even if the (*) arm wasn't found).
+    if grep -q 'tess-plugin-fallback' "$TESS_BIN"; then
+      echo "   patched tess dispatcher with plugin-fallback"
+    else
+      echo "   ERROR: could not find tess's '*)' arm to patch — is this an expected tess version?"
+      echo "   Add manually to bin/tess, at the top of the '*)' case arm:"
+      echo '     if [ -n "$cmd" ] && command -v "_tess-$cmd" >/dev/null 2>&1; then exec "_tess-$cmd" "$@"; fi'
+      exit 1
+    fi
   fi
 else
   echo "   WARN: tess not on PATH — install tess first (its install.sh), then re-run this."
