@@ -9,7 +9,7 @@ It's **wrap-don't-rewrite**: two thin bash handlers shell out to the existing No
 
 ## How it plugs into tess
 
-tess dispatches unknown words through a generic **plugin-fallback**: any executable named `_tess-<name>` on your `PATH` becomes `tess <name>`. This add-on installs `_tess-email` and `_tess-meeting-briefer` into `~/.local/bin` and (idempotently) adds that one-line fallback to tess's dispatcher. After that, add-ons are pure drop-ins — no more core edits.
+tess has a native **custom-commands layer**: any executable at `~/.config/tess/commands/<name>` becomes `tess <name>`, shows up in the menu under 🧩 YOUR COMMANDS, and — crucially — **survives tess updates** (tess auto-pulls itself, but never touches that folder). This add-on symlinks its two handlers there as `email`, `meeting-briefer`, and `mb`. No edits to tess's own code, so `tess update` can never break the integration.
 
 ## Install
 
@@ -53,7 +53,7 @@ tess mb ...                        alias
 ## Uninstall
 
 ```bash
-rm -f ~/.local/bin/_tess-email ~/.local/bin/_tess-meeting-briefer ~/.local/bin/_tess-mail ~/.local/bin/_tess-mb
+rm -f ~/.config/tess/commands/email ~/.config/tess/commands/meeting-briefer ~/.config/tess/commands/mb
 ```
 
-(The plugin-fallback line in tess is harmless to leave; remove it from `~/.local/bin/tess` if you want.)
+Nothing in tess's own code was modified, so there's nothing else to undo.
