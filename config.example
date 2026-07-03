@@ -1,0 +1,11 @@
+# tess-briefer add-on — locates the two tool repos it wraps.
+# install.sh copies this to ~/.config/tess/briefer.config (only if absent; never clobbered).
+# Secrets are NOT here — they stay in each tool's own config:
+#   quickmail SMTP app password  -> ~/.config/quickmail.json
+#   meeting-briefer credentials  -> <TESS_BRIEFER_DIR>/config/{config,google-oauth,secrets,clean-mcp}.json
+
+TESS_QUICKMAIL_DIR="$HOME/Developer/quickmail"
+TESS_BRIEFER_DIR="$HOME/Developer/Demos/meeting-briefer"
+
+# Optional: morning launchd run hour, consumed by `tess meeting-briefer install`.
+# BRIEFER_HOUR=7

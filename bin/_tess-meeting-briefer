@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# tess meeting-briefer — pre-meeting briefing + lead automation. Wraps meeting-briefer.
+# Reachable as `tess meeting-briefer <cmd>` (plugin fallback) or `_tess-meeting-briefer`.
+set -uo pipefail
+
+[ -f "$HOME/.config/tess/config" ] && . "$HOME/.config/tess/config"
+[ -f "$HOME/.config/tess/briefer.config" ] && . "$HOME/.config/tess/briefer.config"
+: "${TESS_BRIEFER_DIR:=$HOME/Developer/Demos/meeting-briefer}"
+
+LABEL="com.pavan.meetingbriefer"
+U="$(id -u)"
+
+command -v node >/dev/null 2>&1 || { echo "tess meeting-briefer: node not found (brew install node)"; exit 1; }
+[ -d "$TESS_BRIEFER_DIR" ] || {
+  echo "tess meeting-briefer: not found at $TESS_BRIEFER_DIR"
+  echo "  set TESS_BRIEFER_DIR in ~/.config/tess/briefer.config"
+  exit 1
+}
+cd "$TESS_BRIEFER_DIR" || exit 1
+
+sub="${1:-status}"; shift 2>/dev/null || true
+
+case "$sub" in
+  status)              exec node scripts/status.mjs "$@" ;;
+  run|kickstart)
+    if launchctl kickstart -k "gui/$U/$LABEL" 2>/dev/null; then
+      echo "✓ kickstarted the morning run — watch it with: tess meeting-briefer logs"
+    else
+      echo "launchd agent not installed; running one pass directly (paid: Clean calls + emails)…"
+      exec node src/poll.mjs "$@"
+    fi
+    ;;
+  brief)               exec node scripts/brief-meeting.mjs "$@" ;;
+  dry-run|dry)         exec node scripts/dry-run.mjs "$@" ;;
+  verify|verify-mcp)   exec node scripts/verify-mcp.mjs "$@" ;;
+  oauth)               exec node scripts/oauth-setup.mjs "$@" ;;
+  doctor)              exec node scripts/doctor.mjs "$@" ;;
+  install)             exec bash scripts/install.sh "$@" ;;
+  uninstall)           exec bash scripts/uninstall.sh "$@" ;;
+  logs)                exec tail -n 40 logs/briefer.ndjson ;;
+  -h|--help|help|"")
+    cat <<'EOF'
+tess meeting-briefer — pre-meeting briefing + lead automation
+
+  status            health view: meetings, statuses, last run
+  run               run the morning pipeline now  (paid: Clean calls + emails)
+  brief "<title>"   brief ONE upcoming meeting by title, then email it
+  dry-run           full pipeline, NO CRM writes / NO email (writes to logs/)
+  doctor            environment / prerequisite checks
+  verify            confirm Clean MCP is reachable via headless claude
+  oauth             set up Google Calendar read-only access (opens browser)
+  install           arm the morning launchd job (~7am / on login)
+  uninstall         remove the launchd job (keeps your data)
+  logs              recent pipeline log lines
+
+  first run:  tess meeting-briefer oauth  →  verify  →  install
+EOF
+    ;;
+  *) echo "tess meeting-briefer: unknown subcommand '$sub' (try: tess meeting-briefer help)"; exit 1 ;;
+esac

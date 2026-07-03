@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# tess email — send email from the terminal (plain or branded HTML). Wraps quickmail.
+# Reachable as `tess email …` (via the tess plugin fallback) or directly as `_tess-email`.
+set -uo pipefail
+
+# Core tess config first (so shared TESS_* env is present), then the add-on's own file.
+[ -f "$HOME/.config/tess/config" ] && . "$HOME/.config/tess/config"
+[ -f "$HOME/.config/tess/briefer.config" ] && . "$HOME/.config/tess/briefer.config"
+: "${TESS_QUICKMAIL_DIR:=$HOME/Developer/quickmail}"
+
+command -v node >/dev/null 2>&1 || { echo "tess email: node not found (brew install node)"; exit 1; }
+[ -f "$TESS_QUICKMAIL_DIR/email.mjs" ] || {
+  echo "tess email: quickmail not found at $TESS_QUICKMAIL_DIR"
+  echo "  set TESS_QUICKMAIL_DIR in ~/.config/tess/briefer.config"
+  exit 1
+}
+
+# Pure pass-through: all quickmail flags (--rich, --template, --set, --cta, -f,
+# --preview, -a, --cc/--bcc, --from, --brand/--accent, -h, …) forwarded unchanged.
+exec node "$TESS_QUICKMAIL_DIR/email.mjs" "$@"
